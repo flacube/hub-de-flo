@@ -88,6 +88,19 @@
   .compact button { font: inherit; font-size: 14px; font-weight: 600; margin-left: auto; padding: 10px 14px; min-height: 44px; border-radius: 8px; border: 1px solid var(--bord); background: #F7F8F5; cursor: pointer; color: var(--encre); }
   .avertissement { margin: 14px 0 0; font-size: 13px; line-height: 1.5; color: var(--texte3); max-width: 900px; }
 
+  /* Actualité */
+  .colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; }
+  .colonne { background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+  .colonne h3 { font-size: 18px; }
+  .breve { display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 1px solid var(--trait); }
+  .breve .tag { align-self: flex-start; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; background: #E6E9E3; color: #2A3540; }
+  .breve p { margin: 0; font-size: 15px; line-height: 1.45; }
+  .breve .meta { font-size: 12px; color: var(--texte3); }
+  .vide { font-size: 15px; color: var(--texte2); padding-top: 10px; border-top: 1px solid var(--trait); }
+  details.sources { margin-top: 12px; font-size: 13px; color: var(--texte2); }
+  details.sources summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
+  details.sources ul { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+
   footer { border-top: 1px solid var(--bord); padding-top: 14px; font-size: 13px; color: var(--texte3); }
 </style>
 </head>
@@ -124,8 +137,11 @@
 
   <!-- ===== BRIQUE ACTUALITÉ (étape suivante) ===== -->
   <section>
-    <div class="titre-section"><h2>Actualité sécurité civile</h2></div>
-    <div class="a-venir">Brique en construction : actualité Gironde et Médoc.</div>
+    <div class="titre-section">
+      <h2>Actualité sécurité civile</h2>
+      <span class="petit" id="actus-maj">Recherche automatique (Gemini) · à vérifier à la source</span>
+    </div>
+    <div id="actus"><div class="message">Recherche de l'actualité en cours (jusqu'à une minute)…</div></div>
   </section>
 
   <!-- ===== BRIQUE FEUX DE FORÊT ===== -->
@@ -217,6 +233,7 @@ async function chargerMeteo() {
       + "Rafales maximales : " + rafMax + " km/h " + jMax + " (" + secteur(d.wind_direction_10m_dominant[iMax]) + ").";
     if (rafMax >= SEUIL_RAFALE_FORTE) texte += " Coup de vent possible : à surveiller.";
     document.getElementById("analyse").innerHTML = "<strong>Analyse :</strong> " + texte;
+    if (typeof majSynthese === "function") majSynthese();
 
     document.getElementById("maj").textContent = "Mise à jour : "
       + new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", " h ");
@@ -428,11 +445,76 @@ async function chargerFdf() {
     if (!Array.isArray(data)) data = [data];
     ANALYSES = data.map((d) => analyserPoint(d.hourly));
     afficherFdf();
+    if (typeof majSynthese === "function") majSynthese();
   } catch (e) {
     document.getElementById("fdf").innerHTML = '<div class="message">Calcul feux de forêt indisponible (' + e.message + ").</div>";
   }
 }
 chargerFdf();
+</script>
+
+<script>
+/* =====================================================================
+   BRIQUE ACTUALITÉ (fonction Vercel api/actus-ops.js)
+   ===================================================================== */
+const COULEURS_TAG = {
+  "Manifestation": ["#E3E8F4", "#1E3A6E"], "Rassemblement": ["#E3E8F4", "#1E3A6E"],
+  "Violences urbaines": ["#F4E1DD", "#7A2414"], "Inondation": ["#DDEBF4", "#1B4A6B"],
+  "Intempéries": ["#DDEBF4", "#1B4A6B"], "Feu": ["#F9E2CC", "#6B3100"],
+  "Accident": ["#F4E1DD", "#7A2414"], "Risque technologique": ["#EEE3F4", "#4B2A6B"]
+};
+const echapper = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function colonneActus(titre, liste) {
+  const contenu = liste.length === 0
+    ? '<div class="vide">Rien à signaler.</div>'
+    : liste.map((b) => {
+        const c = COULEURS_TAG[b.categorie] || ["#E6E9E3", "#2A3540"];
+        return '<div class="breve"><span class="tag" style="background:' + c[0] + ";color:" + c[1] + '">' + echapper(b.categorie || "Info") + "</span>"
+          + "<p>" + echapper(b.texte) + "</p>"
+          + '<span class="meta">' + echapper(b.date) + (b.source ? " · " + echapper(b.source) : "") + "</span></div>";
+      }).join("");
+  return '<div class="colonne"><h3>' + titre + "</h3>" + contenu + "</div>";
+}
+
+async function chargerActus() {
+  const zone = document.getElementById("actus");
+  try {
+    const rep = await fetch("/api/actus-ops");
+    const d = await rep.json();
+    if (!rep.ok) throw new Error(d.erreur || "réponse " + rep.status);
+    const sources = (d.sources || []).map((s) => '<li><a href="' + echapper(s.url) + '" target="_blank" rel="noopener">' + echapper(s.titre) + "</a></li>").join("");
+    zone.innerHTML = '<div class="colonnes">' + colonneActus("Gironde", d.gironde || []) + colonneActus("Médoc", d.medoc || []) + "</div>"
+      + (sources ? '<details class="sources"><summary>Sources consultées (' + d.sources.length + ")</summary><ul>" + sources + "</ul></details>" : "");
+    document.getElementById("actus-maj").textContent = "Recherche automatique (Gemini) du "
+      + new Date(d.genere).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " · à vérifier à la source";
+    window.NB_ACTUS = (d.gironde || []).length + (d.medoc || []).length;
+  } catch (e) {
+    zone.innerHTML = '<div class="message">Actualité indisponible (' + echapper(e.message) + ").</div>";
+    window.NB_ACTUS = null;
+  }
+  majSynthese();
+}
+
+/* ===== Phrase de synthèse, calculée sur la page (sans coût) ===== */
+function majSynthese() {
+  const morceaux = [];
+  const analyse = document.getElementById("analyse").textContent.replace("Analyse :", "").trim();
+  if (analyse) morceaux.push("Météo : " + analyse.charAt(0).toLowerCase() + analyse.slice(1));
+  if (ANALYSES) {
+    const r = ANALYSES.map((a) => resumer(a, dateIso(0))).filter(Boolean);
+    if (r.length) {
+      const max = r.reduce((a, b) => (b.pic > a.pic ? b : a));
+      const i = r.indexOf(max);
+      morceaux.push("Feux de forêt : niveau maximal « " + NIVEAUX[max.niveau].nom.toLowerCase() + " »"
+        + (max.heurePic !== "—" ? " à " + POINTS_FDF[i].nom + ", pic vers " + max.heurePic : "") + ".");
+    }
+  }
+  if (window.NB_ACTUS != null) morceaux.push(window.NB_ACTUS === 0 ? "Actualité : rien à signaler." : "Actualité : " + window.NB_ACTUS + " point" + (window.NB_ACTUS > 1 ? "s" : "") + " signalé" + (window.NB_ACTUS > 1 ? "s" : "") + " ci-dessous.");
+  if (morceaux.length) document.getElementById("synthese").textContent = morceaux.join(" ");
+}
+
+chargerActus();
 </script>
 </body>
 </html>
