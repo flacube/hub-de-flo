@@ -484,7 +484,7 @@ async function chargerActus() {
     const d = await rep.json();
     if (!rep.ok) throw new Error(d.erreur || "réponse " + rep.status);
     const sources = (d.sources || []).map((s) => '<li><a href="' + echapper(s.url) + '" target="_blank" rel="noopener">' + echapper(s.titre) + "</a></li>").join("");
-    zone.innerHTML = '<div class="colonnes">' + colonneActus("Gironde", d.gironde || []) + colonneActus("Médoc", d.medoc || []) + "</div>"
+    zone.innerHTML = '<div class="colonnes">' + colonneActus("Médoc", d.medoc || []) + colonneActus("Gironde", d.gironde || []) + "</div>"
       + (sources ? '<details class="sources"><summary>Sources consultées (' + d.sources.length + ")</summary><ul>" + sources + "</ul></details>" : "");
     document.getElementById("actus-maj").textContent = "Google Actualités, tri "
       + (d.tri === "Gemini" ? "Gemini" : d.tri) + " · " + (d.lus != null ? d.lus + " titres examinés · " : "")
