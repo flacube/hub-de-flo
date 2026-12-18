@@ -98,7 +98,12 @@ module.exports = async (req, res) => {
     try {
       if (!cle) throw new Error("clé GEMINI_API_KEY absente");
       if (lot.length) {
-        const retenus = await trierAvecGemini(lot, cle);
+        let retenus;
+        try { retenus = await trierAvecGemini(lot, cle); }
+        catch (e1) {                                        // une seconde tentative après 3 s
+          await new Promise((r) => setTimeout(r, 3000));
+          retenus = await trierAvecGemini(lot, cle);
+        }
         retenus.forEach((r) => {
           const a = lot[r.ref];
           if (!a) return;                                   // ignore toute référence inventée
@@ -115,8 +120,10 @@ module.exports = async (req, res) => {
       };
     }
 
-    // Garde la réponse en mémoire 3 h côté Vercel
-    res.setHeader("Cache-Control", "s-maxage=10800, stale-while-revalidate=600");
+    // Mémoire côté Vercel : 3 h si le tri a réussi, 10 min seulement en mode dégradé (nouvel essai rapide)
+    res.setHeader("Cache-Control", tri === "Gemini"
+      ? "s-maxage=10800, stale-while-revalidate=600"
+      : "s-maxage=600");
     res.status(200).json({ genere: new Date().toISOString(), tri, lus: lot.length, ...resultat, sources: [] });
   } catch (e) {
     res.status(500).json({ erreur: e.message });
