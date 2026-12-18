@@ -7,13 +7,21 @@ const MODELE = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const HEURES_MAX = 48;   // ancienneté maximale d'un article
 const MAX_PAR_ZONE = 6;
 
-const THEMES = '(manifestation OR rassemblement OR "violences urbaines" OR émeutes OR inondation OR crue OR '
-  + 'incendie OR "feu de forêt" OR "feu de végétation" OR tempête OR intempéries OR accident OR pompiers OR '
-  + '"vigilance orange" OR "vigilance rouge" OR évacuation OR pollution)';
+// Requêtes courtes (Google Actualités renvoie peu de résultats sur les requêtes trop longues).
+// Le tri thématique est ensuite fait par Gemini.
 const REQUETES = {
-  medoc: THEMES + ' (Médoc OR Lesparre OR Pauillac OR Lacanau OR Hourtin OR "Castelnau-de-Médoc" OR Soulac OR '
-    + '"Saint-Laurent-Médoc" OR Carcans OR Vendays OR "Le Porge" OR "Sainte-Hélène" OR Salaunes)',
-  gironde: THEMES + ' (Gironde OR Bordeaux OR Arcachon OR Libourne OR Langon OR Blaye)'
+  medoc: [
+    'Médoc',
+    'Lesparre OR Pauillac OR Lacanau OR Hourtin',
+    '"Castelnau-de-Médoc" OR Soulac OR Carcans OR Vendays',
+    '"Le Porge" OR "Sainte-Hélène" OR Salaunes OR "Saint-Laurent-Médoc"'
+  ],
+  gironde: [
+    'Gironde pompiers',
+    'Gironde inondation OR crue OR tempête OR vigilance',
+    'Gironde incendie OR accident',
+    'Bordeaux manifestation OR violences OR rassemblement'
+  ]
 };
 
 function decoder(s) {
@@ -72,7 +80,8 @@ ${liste}`;
 
 module.exports = async (req, res) => {
   try {
-    const [medoc, gironde] = await Promise.all([lireFlux(REQUETES.medoc), lireFlux(REQUETES.gironde)]);
+    const lire = async (liste) => (await Promise.all(liste.map((q) => lireFlux(q).catch(() => [])))).flat();
+    const [medoc, gironde] = await Promise.all([lire(REQUETES.medoc), lire(REQUETES.gironde)]);
     const vus = new Set();
     const articles = [];
     medoc.forEach((a) => { if (!vus.has(a.url)) { vus.add(a.url); articles.push({ ...a, zone: "medoc" }); } });
@@ -108,7 +117,7 @@ module.exports = async (req, res) => {
 
     // Garde la réponse en mémoire 3 h côté Vercel
     res.setHeader("Cache-Control", "s-maxage=10800, stale-while-revalidate=600");
-    res.status(200).json({ genere: new Date().toISOString(), tri, ...resultat, sources: [] });
+    res.status(200).json({ genere: new Date().toISOString(), tri, lus: lot.length, ...resultat, sources: [] });
   } catch (e) {
     res.status(500).json({ erreur: e.message });
   }
