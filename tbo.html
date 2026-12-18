@@ -5,156 +5,191 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tableau de bord opérationnel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
-  /* ===== Couleurs et polices (reprises de la maquette) ===== */
-  :root {
-    --fond: #F3F4F1; --encre: #16202A; --texte2: #3A4652; --texte3: #5A6570;
-    --carte: #FFFFFF; --bord: #D8DCD6; --trait: #E6E9E3;
-    --rouge: #9A2A17; --bleu: #2F5FA8; --orange: #F4A25B;
+  /* ===== Charte graphique reprise du BRH ===== */
+  :root{
+    --navy:#0d1b3e; --blue:#1f3a8a; --blue-soft:#e8ecf7;
+    --red:#c8102e; --red-soft:#fbe9ec;
+    --amber:#b45309; --amber-soft:#fdf2e3;
+    --ink:#1b1f2a; --muted:#5b6170; --line:#dcdfe6;
+    --bg:#f5f5f2; --card:#ffffff;
+    /* alias utilisés par les briques */
+    --fond:var(--bg); --encre:var(--navy); --texte2:#3b4150; --texte3:var(--muted);
+    --carte:var(--card); --bord:var(--line); --trait:#e9ebf0;
+    --rouge:var(--red); --bleu:var(--blue);
   }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--fond); color: var(--encre); font-family: Inter, system-ui, sans-serif; }
-  h1, h2, h3 { font-family: 'Space Grotesk', Inter, sans-serif; margin: 0; }
-  a { color: var(--rouge); }
-  .page { max-width: 1200px; margin: 0 auto; padding: 24px 16px 64px; display: flex; flex-direction: column; gap: 28px; }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif}
+  a{color:var(--blue)}
+  h1,h2,h3{margin:0}
+  .mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:.8rem;letter-spacing:.02em}
 
-  /* En-tête */
-  .retour { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; border: 1px solid var(--bord); border-radius: 8px; background: var(--carte); color: var(--encre); text-decoration: none; font-weight: 600; font-size: 14px; }
-  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; border-bottom: 2px solid var(--encre); padding-bottom: 16px; }
-  .surtitre { margin: 0 0 6px; font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--texte3); }
-  header h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.1; }
-  .sous-titre { margin: 6px 0 0; font-size: 16px; color: var(--texte2); }
-  .maj { font-size: 14px; color: var(--texte2); }
+  /* Bandeau */
+  header.mast{background:var(--navy);color:#fff;border-bottom:4px solid var(--red)}
+  .mast-in{max-width:1180px;margin:0 auto;padding:22px 24px 22px}
+  .retour{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;margin-bottom:14px;border:1px solid rgba(255,255,255,.35);border-radius:3px;color:#fff;text-decoration:none;font-weight:600;font-size:.9rem}
+  .retour:hover{background:rgba(255,255,255,.1)}
+  .kicker{display:flex;gap:10px;align-items:center;color:#c9d2ea;text-transform:uppercase;letter-spacing:.14em;font-size:.75rem;font-weight:700}
+  .kicker .dot{width:8px;height:8px;background:var(--red);border-radius:50%}
+  h1{margin:8px 0 4px;font-size:2.4rem;line-height:1.1;font-weight:800;letter-spacing:-.01em}
+  .sub{color:#c9d2ea;margin:0;font-size:1.05rem}
+  .meta-mast{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:18px;color:#e6eaf5}
+  .meta-mast b{color:#fff}
+  .badge{display:inline-block;background:var(--red);color:#fff;padding:2px 8px;border-radius:3px;font-weight:700;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase}
+
+  /* Mise en page */
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 24px 60px;display:grid;grid-template-columns:150px 1fr;gap:32px}
+  nav.toc{position:sticky;top:20px;align-self:start;font-size:.92rem}
+  nav.toc p{margin:0 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;font-size:.72rem;font-weight:700}
+  nav.toc a{display:block;padding:6px 10px;border-left:3px solid var(--line);color:var(--ink);text-decoration:none}
+  nav.toc a:hover{border-left-color:var(--red);background:#fff}
+  main{min-width:0}
+  section{margin-bottom:38px}
+  h2{display:flex;align-items:baseline;gap:12px;font-size:1.35rem;margin:0 0 6px;padding-bottom:8px;border-bottom:2px solid var(--navy)}
+  h2 .n{font-family:"IBM Plex Mono",monospace;color:var(--red);font-size:1rem}
+  .note-section{margin:0 0 14px;font-size:.88rem;color:var(--muted)}
+  .petit{font-size:.85rem;color:var(--muted)}
 
   /* Synthèse */
-  .synthese { background: var(--encre); color: #fff; border-radius: 10px; padding: 20px 24px; }
-  .synthese .etiquette { margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--orange); }
-  .synthese p { margin: 0; font-size: 18px; line-height: 1.5; }
-
-  /* Sections */
-  .titre-section { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 14px; }
-  .titre-section h2 { font-size: 26px; }
-  .petit { font-size: 13px; color: var(--texte3); }
+  .synth{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--navy);padding:16px 22px;border-radius:4px}
+  .synth ul{margin:0;padding-left:18px}
+  .synth li{margin:6px 0}
+  .synth li b{color:var(--navy)}
 
   /* Météo 7 jours */
-  .defile { overflow-x: auto; background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; }
-  .jours { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); min-width: 760px; }
-  .jour { padding: 16px 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; border-right: 1px solid var(--trait); text-align: center; }
-  .jour:last-child { border-right: none; }
-  .jour .nom { font-size: 14px; font-weight: 600; }
-  .jour .ciel { font-size: 13px; color: var(--texte2); min-height: 34px; }
-  .jour .temp { font-size: 18px; font-weight: 600; }
-  .jour .tmin { color: var(--bleu); } .jour .tmax { color: var(--rouge); }
-  .jour .ligne { font-size: 13px; color: var(--texte2); }
-  .jour .vent { font-size: 13px; font-weight: 600; }
-  .jour .rafale { font-size: 12px; color: var(--texte3); }
-  .jour .rafale.forte { color: #fff; background: var(--rouge); padding: 2px 6px; border-radius: 4px; font-weight: 700; }
-  .analyse { margin: 14px 0 0; font-size: 15px; line-height: 1.6; color: #2A3540; max-width: 900px; }
-  .message { padding: 24px; font-size: 15px; color: var(--texte2); }
-
-  /* Briques à venir */
-  .a-venir { border: 1px dashed #9AA39C; border-radius: 10px; padding: 18px 20px; color: var(--texte2); font-size: 15px; }
+  .defile{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:4px}
+  .jours{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));min-width:760px}
+  .jour{padding:16px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;border-right:1px solid var(--trait);text-align:center}
+  .jour:last-child{border-right:none}
+  .jour .nom{font-size:.92rem;font-weight:700;color:var(--navy)}
+  .jour .ciel{font-size:.85rem;color:var(--texte2);min-height:32px}
+  .jour .temp{font-size:1.15rem;font-weight:700}
+  .jour .tmin{color:var(--blue)} .jour .tmax{color:var(--red)}
+  .jour .ligne{font-size:.85rem;color:var(--texte2)}
+  .jour .vent{font-size:.85rem;font-weight:700}
+  .jour .rafale{font-size:.8rem;color:var(--muted)}
+  .jour .rafale.forte{color:#fff;background:var(--red);padding:1px 6px;border-radius:3px;font-weight:700}
+  .analyse{margin:12px 0 0;font-size:.98rem;color:var(--texte2);max-width:900px}
+  .message{padding:20px;font-size:.98rem;color:var(--texte2)}
 
   /* Feux de forêt */
-  .onglets { display: flex; gap: 8px; flex-wrap: wrap; }
-  .onglets button { font: inherit; font-size: 14px; font-weight: 600; padding: 10px 16px; min-height: 44px; border-radius: 8px; border: 1px solid var(--bord); background: var(--carte); color: var(--encre); cursor: pointer; }
-  .onglets button[aria-pressed="true"] { background: var(--encre); color: #fff; border-color: var(--encre); }
-  .cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr)); gap: 16px; margin-top: 14px; }
-  .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
-  .carte .tete { padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
-  .carte .lieu { font-size: 14px; font-weight: 600; }
-  .carte .sous { font-size: 12px; opacity: .85; }
-  .carte .niveau { font-family: 'Space Grotesk', Inter, sans-serif; font-size: 30px; font-weight: 700; line-height: 1.1; margin-top: 4px; }
-  .carte .pic { padding: 14px 18px 4px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-  .carte .pic strong { font-family: 'Space Grotesk', Inter, sans-serif; font-size: 26px; }
-  .carte .fourchette { margin: 0; padding: 0 18px 10px; font-size: 12px; color: var(--texte3); text-align: right; border-bottom: 1px solid var(--trait); }
-  .carte .details { padding: 10px 18px 14px; display: flex; flex-direction: column; gap: 6px; }
-  .carte .details div { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
-  .carte .details span { color: var(--texte2); }
-  .carte .note { margin: auto 0 0; padding: 10px 18px 14px; font-size: 13px; line-height: 1.45; background: #F7F8F5; border-top: 1px solid var(--trait); }
-  .frise-boite { background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; padding: 18px 20px; margin-top: 16px; }
-  .frise { min-width: 760px; display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
-  .frise .rang { display: grid; grid-template-columns: 170px repeat(15, minmax(0, 1fr)); gap: 3px; align-items: center; }
-  .frise .h { font-size: 12px; color: var(--texte3); text-align: center; }
-  .frise .nomf { font-size: 13px; font-weight: 600; }
-  .frise .case { height: 30px; border-radius: 4px; }
-  .frise .case.max { box-shadow: inset 0 0 0 3px var(--encre); }
-  .legende { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: 13px; }
-  .legende span { display: inline-flex; align-items: center; gap: 6px; }
-  .legende i { width: 16px; height: 16px; border-radius: 3px; display: inline-block; }
-  .compact { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; padding: 14px 18px; font-size: 15px; }
-  .pastille { font-weight: 700; padding: 3px 10px; border-radius: 4px; }
-  .compact button { font: inherit; font-size: 14px; font-weight: 600; margin-left: auto; padding: 10px 14px; min-height: 44px; border-radius: 8px; border: 1px solid var(--bord); background: #F7F8F5; cursor: pointer; color: var(--encre); }
-  .avertissement { margin: 14px 0 0; font-size: 13px; line-height: 1.5; color: var(--texte3); max-width: 900px; }
+  .onglets{display:flex;gap:8px;flex-wrap:wrap}
+  .onglets button{font:inherit;font-size:.9rem;font-weight:700;padding:0 16px;min-height:44px;border-radius:3px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+  .onglets button[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .cartes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:12px;margin-top:14px}
+  .carte{background:var(--card);border:1px solid var(--line);border-radius:4px;overflow:hidden;display:flex;flex-direction:column}
+  .carte .tete{padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+  .carte .lieu{font-size:.92rem;font-weight:700}
+  .carte .sous{font-size:.8rem;opacity:.9}
+  .carte .niveau{font-size:1.75rem;font-weight:800;line-height:1.1;margin-top:4px}
+  .carte .pic{padding:12px 16px 2px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .carte .pic strong{font-family:"IBM Plex Mono",monospace;font-size:1.5rem;color:var(--navy)}
+  .carte .fourchette{margin:0;padding:0 16px 10px;font-size:.8rem;color:var(--muted);text-align:right;border-bottom:1px solid var(--trait)}
+  .carte .details{padding:10px 16px 12px;display:flex;flex-direction:column;gap:4px}
+  .carte .details div{display:flex;justify-content:space-between;gap:8px;font-size:.86rem}
+  .carte .details span{color:var(--texte2)}
+  .carte .note{margin:auto 0 0;padding:10px 16px 12px;font-size:.86rem;line-height:1.45;background:var(--amber-soft);color:#5c3410;border-top:1px solid #f1d3a8}
+  .frise-boite{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:16px 20px;margin-top:14px}
+  .frise-boite .titre-section{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}
+  .frise-boite h3{font-size:1rem !important;color:var(--navy)}
+  .frise{min-width:760px;display:flex;flex-direction:column;gap:6px;margin-top:12px}
+  .frise .rang{display:grid;grid-template-columns:170px repeat(15,minmax(0,1fr));gap:3px;align-items:center}
+  .frise .h{font-family:"IBM Plex Mono",monospace;font-size:.72rem;color:var(--muted);text-align:center}
+  .frise .nomf{font-size:.86rem;font-weight:700}
+  .frise .case{height:28px;border-radius:2px}
+  .frise .case.max{box-shadow:inset 0 0 0 3px var(--navy)}
+  .legende{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:.85rem}
+  .legende span{display:inline-flex;align-items:center;gap:6px}
+  .legende i{width:16px;height:16px;border-radius:2px;display:inline-block}
+  .compact{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:12px 18px;font-size:.98rem}
+  .pastille{font-weight:700;padding:2px 10px;border-radius:3px;font-size:.8rem;text-transform:uppercase;letter-spacing:.06em}
+  .compact button{font:inherit;font-size:.9rem;font-weight:700;margin-left:auto;padding:0 14px;min-height:44px;border-radius:3px;border:1px solid var(--line);background:var(--blue-soft);color:var(--blue);cursor:pointer}
+  .avertissement{margin:12px 0 0;font-size:.88rem;color:var(--muted);max-width:900px}
 
   /* Actualité */
-  .colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 16px; }
-  .colonne { background: var(--carte); border: 1px solid var(--bord); border-radius: 10px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
-  .colonne h3 { font-size: 18px; }
-  .breve { display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 1px solid var(--trait); }
-  .breve .tag { align-self: flex-start; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; background: #E6E9E3; color: #2A3540; }
-  .breve p { margin: 0; font-size: 15px; line-height: 1.45; }
-  .breve .meta { font-size: 12px; color: var(--texte3); }
-  .vide { font-size: 15px; color: var(--texte2); padding-top: 10px; border-top: 1px solid var(--trait); }
-  details.sources { margin-top: 12px; font-size: 13px; color: var(--texte2); }
-  details.sources summary { cursor: pointer; font-weight: 600; padding: 8px 0; }
-  details.sources ul { margin: 6px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+  .colonnes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px}
+  .colonne{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:16px 20px;display:flex;flex-direction:column;gap:10px}
+  .colonne h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.14em;color:var(--muted)}
+  .breve{display:flex;flex-direction:column;gap:4px;padding-top:10px;border-top:1px solid var(--trait)}
+  .breve .tag{align-self:flex-start;font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:3px}
+  .breve p{margin:0;font-size:1rem;line-height:1.4;font-weight:600}
+  .breve p a{text-decoration:none}
+  .breve p a:hover{text-decoration:underline}
+  .breve .meta{font-size:.82rem;color:var(--muted)}
+  .vide{font-size:.98rem;color:var(--muted);padding-top:10px;border-top:1px solid var(--trait)}
 
-  footer { border-top: 1px solid var(--bord); padding-top: 14px; font-size: 13px; color: var(--texte3); }
+  footer{border-top:1px solid var(--line);color:var(--muted);font-size:.85rem}
+  footer .in{max-width:1180px;margin:0 auto;padding:18px 24px 40px}
+
+  @media (max-width:860px){
+    .wrap{grid-template-columns:1fr;gap:10px}
+    nav.toc{position:static;display:flex;flex-wrap:wrap;gap:6px}
+    nav.toc p{width:100%}
+    nav.toc a{border:1px solid var(--line);border-radius:3px;background:#fff;padding:4px 8px}
+    h1{font-size:1.9rem}
+  }
 </style>
 </head>
 <body>
-<div class="page">
 
-  <a class="retour" href="index.html">&larr; Retour au Hub</a>
-
-  <header>
-    <div>
-      <p class="surtitre">Hub de Flo · Briefing du matin</p>
-      <h1>Tableau de bord opérationnel</h1>
-      <p class="sous-titre" id="date-du-jour">Gironde · Médoc</p>
+<header class="mast">
+  <div class="mast-in">
+    <a class="retour" href="index.html">&larr; Retour au Hub</a>
+    <div class="kicker"><span class="dot"></span>Briefing opérationnel · Médoc</div>
+    <h1>Tableau de bord opérationnel</h1>
+    <p class="sub">À l'usage du chef de centre et du chef de colonne d'astreinte — CIS Castelnau-de-Médoc · Sainte-Hélène · Salaunes</p>
+    <div class="meta-mast">
+      <span class="badge" id="date-du-jour">Aujourd'hui</span>
+      <span id="maj">Chargement…</span>
     </div>
-    <span class="maj" id="maj">Chargement…</span>
-  </header>
+  </div>
+</header>
 
-  <section class="synthese">
-    <p class="etiquette">En une phrase</p>
-    <p id="synthese">Synthèse automatique : sera ajoutée avec la brique actualité.</p>
-  </section>
+<div class="wrap">
+  <nav class="toc" aria-label="Sommaire">
+    <p>Sommaire</p>
+    <a href="#synthese-bloc">Synthèse</a>
+    <a href="#meteo">1 · Météo</a>
+    <a href="#actualite">2 · Actualité</a>
+    <a href="#feux">3 · Feux de forêt</a>
+  </nav>
 
-  <!-- ===== BRIQUE MÉTÉO ===== -->
-  <section>
-    <div class="titre-section">
-      <h2>Météo à 7 jours · Castelnau-de-Médoc</h2>
-      <span class="petit">Vigilance officielle : <a href="https://vigilance.meteofrance.fr/fr/gironde" target="_blank" rel="noopener">Météo-France Gironde</a></span>
-    </div>
-    <div class="defile">
-      <div class="jours" id="jours"><div class="message">Chargement de la météo…</div></div>
-    </div>
-    <p class="analyse" id="analyse"></p>
-  </section>
+  <main>
+    <section id="synthese-bloc">
+      <h2><span class="n">00</span>Synthèse du jour</h2>
+      <div class="synth"><ul id="synthese"><li>Chargement…</li></ul></div>
+    </section>
 
-  <!-- ===== BRIQUE ACTUALITÉ (étape suivante) ===== -->
-  <section>
-    <div class="titre-section">
-      <h2>Actualité sécurité civile</h2>
-      <span class="petit" id="actus-maj">Google Actualités · tri Gemini</span>
-    </div>
-    <div id="actus"><div class="message">Recherche de l'actualité en cours…</div></div>
-  </section>
+    <!-- ===== BRIQUE MÉTÉO ===== -->
+    <section id="meteo">
+      <h2><span class="n">01</span>Météo à 7 jours · Castelnau-de-Médoc</h2>
+      <p class="note-section">Vigilance officielle : <a href="https://vigilance.meteofrance.fr/fr/gironde" target="_blank" rel="noopener">Météo-France Gironde</a></p>
+      <div class="defile">
+        <div class="jours" id="jours"><div class="message">Chargement de la météo…</div></div>
+      </div>
+      <p class="analyse" id="analyse"></p>
+    </section>
 
-  <!-- ===== BRIQUE FEUX DE FORÊT ===== -->
-  <section>
-    <div class="titre-section">
-      <h2>Feux de forêt — sensibilité du massif</h2>
-      <span class="petit">Indice forêt météo calculé heure par heure · officiel : <a href="https://meteofrance.com/meteo-des-forets" target="_blank" rel="noopener">Météo des forêts</a> (été)</span>
-    </div>
-    <div id="fdf"><div class="message">Calcul en cours…</div></div>
-  </section>
+    <!-- ===== BRIQUE ACTUALITÉ ===== -->
+    <section id="actualite">
+      <h2><span class="n">02</span>Actualité sécurité civile</h2>
+      <p class="note-section" id="actus-maj">Google Actualités · tri Gemini</p>
+      <div id="actus"><div class="message">Recherche de l'actualité en cours…</div></div>
+    </section>
 
-  <footer>Données météo : <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (licence CC BY 4.0). Page à usage personnel ; ne remplace pas les informations officielles.</footer>
+    <!-- ===== BRIQUE FEUX DE FORÊT ===== -->
+    <section id="feux">
+      <h2><span class="n">03</span>Feux de forêt — sensibilité du massif</h2>
+      <p class="note-section">Indice forêt météo calculé heure par heure · officiel : <a href="https://meteofrance.com/meteo-des-forets" target="_blank" rel="noopener">Météo des forêts</a> (été)</p>
+      <div id="fdf"><div class="message">Calcul en cours…</div></div>
+    </section>
+  </main>
 </div>
+
+<footer><div class="in">Données météo : <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (licence CC BY 4.0) · Actualité : Google Actualités, tri Gemini. Page à usage personnel ; ne remplace pas les informations officielles.</div></footer>
 
 <script>
 /* ===== RÉGLAGES (modifiables) ===== */
@@ -193,7 +228,7 @@ function icone(code) {           // petits pictogrammes dessinés, sans image ex
 
 /* ===== Date du jour ===== */
 document.getElementById("date-du-jour").textContent =
-  "Gironde · Médoc — " + new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
 
 /* ===== Chargement de la météo ===== */
 async function chargerMeteo() {
@@ -457,11 +492,11 @@ chargerFdf();
 /* =====================================================================
    BRIQUE ACTUALITÉ (fonction Vercel api/actus-ops.js)
    ===================================================================== */
-const COULEURS_TAG = {
-  "Manifestation": ["#E3E8F4", "#1E3A6E"], "Rassemblement": ["#E3E8F4", "#1E3A6E"],
-  "Violences urbaines": ["#F4E1DD", "#7A2414"], "Inondation": ["#DDEBF4", "#1B4A6B"],
-  "Intempéries": ["#DDEBF4", "#1B4A6B"], "Feu": ["#F9E2CC", "#6B3100"],
-  "Accident": ["#F4E1DD", "#7A2414"], "Risque technologique": ["#EEE3F4", "#4B2A6B"]
+const COULEURS_TAG = {   // couleurs de la charte BRH
+  "Manifestation": ["#e8ecf7", "#1f3a8a"], "Rassemblement": ["#e8ecf7", "#1f3a8a"], "Circulation": ["#eef0f4", "#5b6170"],
+  "Violences urbaines": ["#fbe9ec", "#c8102e"], "Accident": ["#fbe9ec", "#c8102e"],
+  "Feu": ["#fdf2e3", "#b45309"], "Risque technologique": ["#fdf2e3", "#b45309"],
+  "Inondation": ["#e8ecf7", "#1f3a8a"], "Intempéries": ["#e8ecf7", "#1f3a8a"]
 };
 const echapper = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -469,7 +504,7 @@ function colonneActus(titre, liste) {
   const contenu = liste.length === 0
     ? '<div class="vide">Rien à signaler.</div>'
     : liste.map((b) => {
-        const c = COULEURS_TAG[b.categorie] || ["#E6E9E3", "#2A3540"];
+        const c = COULEURS_TAG[b.categorie] || ["#eef0f4", "#5b6170"];
         return '<div class="breve"><span class="tag" style="background:' + c[0] + ";color:" + c[1] + '">' + echapper(b.categorie || "Info") + "</span>"
           + "<p>" + (b.url ? '<a href="' + echapper(b.url) + '" target="_blank" rel="noopener" style="color:inherit">' + echapper(b.texte) + "</a>" : echapper(b.texte)) + "</p>"
           + '<span class="meta">' + echapper(b.date) + (b.source ? " · " + echapper(b.source) : "") + "</span></div>";
@@ -487,7 +522,7 @@ async function chargerActus() {
     zone.innerHTML = '<div class="colonnes">' + colonneActus("Médoc", d.medoc || []) + colonneActus("Gironde", d.gironde || []) + "</div>"
       + (sources ? '<details class="sources"><summary>Sources consultées (' + d.sources.length + ")</summary><ul>" + sources + "</ul></details>" : "");
     document.getElementById("actus-maj").textContent = "Google Actualités, tri "
-      + (d.tri === "Gemini" ? "Gemini" : d.tri) + " · " + (d.lus != null ? d.lus + " titres examinés · " : "")
+      + (!d.tri || d.tri === "Gemini" ? "Gemini" : d.tri) + " · " + (d.lus != null ? d.lus + " titres examinés · " : "")
       + new Date(d.genere).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " · cliquer pour lire l'article";
     window.NB_ACTUS = (d.gironde || []).length + (d.medoc || []).length;
   } catch (e) {
@@ -501,18 +536,19 @@ async function chargerActus() {
 function majSynthese() {
   const morceaux = [];
   const analyse = document.getElementById("analyse").textContent.replace("Analyse :", "").trim();
-  if (analyse) morceaux.push("Météo : " + analyse.charAt(0).toLowerCase() + analyse.slice(1));
+  if (analyse) morceaux.push(["Météo", analyse.charAt(0).toUpperCase() + analyse.slice(1)]);
   if (ANALYSES) {
     const r = ANALYSES.map((a) => resumer(a, dateIso(0))).filter(Boolean);
     if (r.length) {
       const max = r.reduce((a, b) => (b.pic > a.pic ? b : a));
       const i = r.indexOf(max);
-      morceaux.push("Feux de forêt : niveau maximal « " + NIVEAUX[max.niveau].nom.toLowerCase() + " »"
-        + (max.heurePic !== "—" ? " à " + POINTS_FDF[i].nom + ", pic vers " + max.heurePic : "") + ".");
+      morceaux.push(["Feux de forêt", "niveau maximal « " + NIVEAUX[max.niveau].nom.toLowerCase() + " »"
+        + (max.heurePic !== "—" ? " à " + POINTS_FDF[i].nom + ", pic vers " + max.heurePic : "") + "."]);
     }
   }
-  if (window.NB_ACTUS != null) morceaux.push(window.NB_ACTUS === 0 ? "Actualité : rien à signaler." : "Actualité : " + window.NB_ACTUS + " point" + (window.NB_ACTUS > 1 ? "s" : "") + " signalé" + (window.NB_ACTUS > 1 ? "s" : "") + " ci-dessous.");
-  if (morceaux.length) document.getElementById("synthese").textContent = morceaux.join(" ");
+  if (window.NB_ACTUS != null) morceaux.push(["Actualité", window.NB_ACTUS === 0 ? "rien à signaler." : window.NB_ACTUS + " point" + (window.NB_ACTUS > 1 ? "s" : "") + " signalé" + (window.NB_ACTUS > 1 ? "s" : "") + " ci-dessous."]);
+  if (morceaux.length) document.getElementById("synthese").innerHTML =
+    morceaux.map((m) => "<li><b>" + m[0] + " :</b> " + echapper(m[1]) + "</li>").join("");
 }
 
 chargerActus();
