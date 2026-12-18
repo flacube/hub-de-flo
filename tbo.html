@@ -487,7 +487,7 @@ async function chargerActus() {
     zone.innerHTML = '<div class="colonnes">' + colonneActus("Gironde", d.gironde || []) + colonneActus("Médoc", d.medoc || []) + "</div>"
       + (sources ? '<details class="sources"><summary>Sources consultées (' + d.sources.length + ")</summary><ul>" + sources + "</ul></details>" : "");
     document.getElementById("actus-maj").textContent = "Google Actualités, tri "
-      + (d.tri === "Gemini" ? "Gemini" : "désactivé (titres bruts)") + " · " + (d.lus != null ? d.lus + " titres examinés · " : "")
+      + (d.tri === "Gemini" ? "Gemini" : d.tri) + " · " + (d.lus != null ? d.lus + " titres examinés · " : "")
       + new Date(d.genere).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " · cliquer pour lire l'article";
     window.NB_ACTUS = (d.gironde || []).length + (d.medoc || []).length;
   } catch (e) {
