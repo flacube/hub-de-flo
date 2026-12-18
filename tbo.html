@@ -139,9 +139,9 @@
   <section>
     <div class="titre-section">
       <h2>Actualité sécurité civile</h2>
-      <span class="petit" id="actus-maj">Recherche automatique (Gemini) · à vérifier à la source</span>
+      <span class="petit" id="actus-maj">Google Actualités · tri Gemini</span>
     </div>
-    <div id="actus"><div class="message">Recherche de l'actualité en cours (jusqu'à une minute)…</div></div>
+    <div id="actus"><div class="message">Recherche de l'actualité en cours…</div></div>
   </section>
 
   <!-- ===== BRIQUE FEUX DE FORÊT ===== -->
@@ -471,7 +471,7 @@ function colonneActus(titre, liste) {
     : liste.map((b) => {
         const c = COULEURS_TAG[b.categorie] || ["#E6E9E3", "#2A3540"];
         return '<div class="breve"><span class="tag" style="background:' + c[0] + ";color:" + c[1] + '">' + echapper(b.categorie || "Info") + "</span>"
-          + "<p>" + echapper(b.texte) + "</p>"
+          + "<p>" + (b.url ? '<a href="' + echapper(b.url) + '" target="_blank" rel="noopener" style="color:inherit">' + echapper(b.texte) + "</a>" : echapper(b.texte)) + "</p>"
           + '<span class="meta">' + echapper(b.date) + (b.source ? " · " + echapper(b.source) : "") + "</span></div>";
       }).join("");
   return '<div class="colonne"><h3>' + titre + "</h3>" + contenu + "</div>";
@@ -486,8 +486,9 @@ async function chargerActus() {
     const sources = (d.sources || []).map((s) => '<li><a href="' + echapper(s.url) + '" target="_blank" rel="noopener">' + echapper(s.titre) + "</a></li>").join("");
     zone.innerHTML = '<div class="colonnes">' + colonneActus("Gironde", d.gironde || []) + colonneActus("Médoc", d.medoc || []) + "</div>"
       + (sources ? '<details class="sources"><summary>Sources consultées (' + d.sources.length + ")</summary><ul>" + sources + "</ul></details>" : "");
-    document.getElementById("actus-maj").textContent = "Recherche automatique (Gemini) du "
-      + new Date(d.genere).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " · à vérifier à la source";
+    document.getElementById("actus-maj").textContent = "Google Actualités, tri "
+      + (d.tri === "Gemini" ? "Gemini" : "désactivé (titres bruts)") + " · "
+      + new Date(d.genere).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " · cliquer pour lire l'article";
     window.NB_ACTUS = (d.gironde || []).length + (d.medoc || []).length;
   } catch (e) {
     zone.innerHTML = '<div class="message">Actualité indisponible (' + echapper(e.message) + ").</div>";
