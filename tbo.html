@@ -253,6 +253,7 @@ const NIVEAUX = [
 const MOIS_SAISON = [6, 7, 8, 9];   // juin à septembre : bloc toujours affiché en entier
 const SEUIL_PLUIE = 1;               // mm/jour : en dessous, le jour compte « sans pluie »
 const HEURE_DEBUT = 8, HEURE_FIN = 22;
+const SEUIL_PIC = 1;                 // indice : en dessous, aucune heure de pic n'est affichée (valeurs trop basses pour être parlantes)
 
 /* ===== Formules de l'indice forêt météo (méthode canadienne, Van Wagner 1987) ===== */
 const EL = [6.5,7.5,9.0,12.8,13.9,13.9,12.4,10.9,9.4,8.0,7.0,6.0];
@@ -329,6 +330,7 @@ function resumer(a, date) {
   while (deb > 0 && a.horaire[idx[deb - 1]] >= 0.9 * pic) deb--;
   while (fin < idx.length - 1 && a.horaire[idx[fin + 1]] >= 0.9 * pic) fin++;
   const heure = (i) => +a.t[i].slice(11, 13) + " h";
+  const picSignificatif = pic >= SEUIL_PIC;
   // jours sans pluie et cumul sur 30 jours, avant le jour affiché
   const dates = Object.keys(a.jours).sort().filter((d) => d < date);
   let sansPluie = 0; for (let j = dates.length - 1; j >= 0 && a.jours[dates[j]].pluie < SEUIL_PLUIE; j--) sansPluie++;
@@ -338,8 +340,9 @@ function resumer(a, date) {
   const nordEst = dir >= 337.5 || dir <= 112.5;
   return {
     niveau: niveauDe(pic), pic, ifmJour: a.jours[date] ? a.jours[date].fwi : null,
-    heurePic: heure(iPic), fourchette: deb === fin ? "" : heure(idx[deb]) + " – " + heure(idx[fin]),
-    cases: idx.map((i) => ({ v: a.horaire[i], max: i === iPic })),
+    heurePic: picSignificatif ? heure(iPic) : "—",
+    fourchette: !picSignificatif ? "pas de pic significatif" : (deb === fin ? "" : "fourchette " + heure(idx[deb]) + " – " + heure(idx[fin])),
+    cases: idx.map((i) => ({ v: a.horaire[i], max: picSignificatif && i === iPic })),
     details: [
       ["Température max", virgule(tmax) + " °C"],
       ["Humidité de l'air min", virgule(hrmin) + " %"],
@@ -391,7 +394,7 @@ function afficherFdf() {
       + '<span class="niveau">' + N.nom + "</span>"
       + '<span class="sous">Indice au pic : <strong>' + virgule(r.pic, 1) + "</strong>" + (r.ifmJour != null ? " · indice quotidien : " + virgule(r.ifmJour, 1) : "") + "</span></div>"
       + '<div class="pic"><span class="petit">Pic estimé</span><strong>' + r.heurePic + "</strong></div>"
-      + '<p class="fourchette">' + (r.fourchette ? "fourchette " + r.fourchette : "&nbsp;") + "</p>"
+      + '<p class="fourchette">' + (r.fourchette || "&nbsp;") + "</p>"
       + '<div class="details">' + r.details.map((d) => "<div><span>" + d[0] + "</span><strong>" + d[1] + "</strong></div>").join("") + "</div>"
       + (r.note ? '<p class="note">' + r.note + "</p>" : "")
       + "</div>";
