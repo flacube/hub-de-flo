@@ -1,75 +1,115 @@
-// Fonction Vercel : actualité sécurité civile Gironde / Médoc via Gemini (recherche Google)
-// Clé lue dans la variable d'environnement GEMINI_API_KEY (réglages Vercel), jamais dans la page.
-// Modèle modifiable sans toucher au code : variable GEMINI_MODEL dans Vercel.
+// Fonction Vercel : actualité sécurité civile Gironde / Médoc
+// 1) lit les flux Google Actualités (gratuit, sans clé)
+// 2) fait trier et classer les titres par Gemini (sans recherche web), clé dans GEMINI_API_KEY
+// Si Gemini ne répond pas, la page affiche quand même les titres bruts, avec leurs liens.
 
-const MODELE = process.env.GEMINI_MODEL || "gemini-3.5-flash";
+const MODELE = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const HEURES_MAX = 48;   // ancienneté maximale d'un article
+const MAX_PAR_ZONE = 6;
+
+const THEMES = '(manifestation OR rassemblement OR "violences urbaines" OR émeutes OR inondation OR crue OR '
+  + 'incendie OR "feu de forêt" OR "feu de végétation" OR tempête OR intempéries OR accident OR pompiers OR '
+  + '"vigilance orange" OR "vigilance rouge" OR évacuation OR pollution)';
+const REQUETES = {
+  medoc: THEMES + ' (Médoc OR Lesparre OR Pauillac OR Lacanau OR Hourtin OR "Castelnau-de-Médoc" OR Soulac OR '
+    + '"Saint-Laurent-Médoc" OR Carcans OR Vendays OR "Le Porge" OR "Sainte-Hélène" OR Salaunes)',
+  gironde: THEMES + ' (Gironde OR Bordeaux OR Arcachon OR Libourne OR Langon OR Blaye)'
+};
+
+function decoder(s) {
+  return String(s || "")
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/&apos;/g, "'").replace(/&amp;/g, "&").trim();
+}
+const balise = (bloc, nom) => { const m = bloc.match(new RegExp("<" + nom + "[^>]*>([\\s\\S]*?)</" + nom + ">")); return m ? decoder(m[1]) : ""; };
+
+async function lireFlux(requete) {
+  const url = "https://news.google.com/rss/search?q=" + encodeURIComponent(requete + " when:2d") + "&hl=fr&gl=FR&ceid=FR:fr";
+  const rep = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (tableau de bord personnel)" } });
+  if (!rep.ok) throw new Error("Google Actualités : réponse " + rep.status);
+  const xml = await rep.text();
+  const limite = Date.now() - HEURES_MAX * 3600e3;
+  return (xml.match(/<item>[\s\S]*?<\/item>/g) || []).map((it) => {
+    const source = balise(it, "source");
+    let titre = balise(it, "title");
+    if (source && titre.endsWith(" - " + source)) titre = titre.slice(0, -(source.length + 3));
+    const date = new Date(balise(it, "pubDate"));
+    return { titre, source, url: balise(it, "link"), date };
+  }).filter((a) => a.titre && a.url && !isNaN(a.date) && a.date.getTime() >= limite);
+}
+
+const dateCourte = (d) => d.toLocaleString("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+async function trierAvecGemini(articles, cle) {
+  const liste = articles.map((a, i) => "[" + i + "] (" + a.zone + ", " + dateCourte(a.date) + ", " + a.source + ") " + a.titre).join("\n");
+  const consigne = `Voici des titres d'articles de presse des dernières 48 heures, chacun avec un numéro entre crochets.
+Tu prépares le briefing du matin d'un officier de sapeurs-pompiers en Gironde.
+Garde uniquement les titres utiles à la sécurité civile : manifestations et rassemblements, violences urbaines,
+inondations et crues, feux, tempêtes et intempéries, accidents graves, évacuations, pollutions, risques technologiques,
+perturbations majeures de circulation, événements à forte affluence. Écarte les faits divers sans enjeu de secours,
+la politique, le sport, l'économie, et les doublons (garde un seul titre par événement).
+Pour chaque titre gardé : sa zone (medoc ou gironde, telle qu'indiquée), une catégorie parmi
+Manifestation, Violences urbaines, Inondation, Feu, Intempéries, Accident, Rassemblement, Circulation, Risque technologique,
+et une brève d'une phrase qui reformule le titre SANS ajouter aucune information absente du titre.
+${MAX_PAR_ZONE} titres au maximum par zone.
+Réponds uniquement en JSON : {"retenus":[{"ref":0,"zone":"medoc","categorie":"...","texte":"..."}]}
+
+${liste}`;
+  const rep = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODELE}:generateContent`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": cle },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: consigne }] }],
+      generationConfig: { responseMimeType: "application/json", temperature: 0.2 }
+    })
+  });
+  const data = await rep.json();
+  if (!rep.ok) throw new Error("Gemini : " + (data.error && data.error.message ? data.error.message : rep.status));
+  const texte = ((((data.candidates || [])[0] || {}).content || {}).parts || []).map((p) => p.text || "").join("");
+  return JSON.parse(texte.slice(texte.indexOf("{"), texte.lastIndexOf("}") + 1)).retenus || [];
+}
 
 module.exports = async (req, res) => {
-  const cle = process.env.GEMINI_API_KEY;
-  if (!cle) {
-    res.status(500).json({ erreur: "Clé GEMINI_API_KEY absente des réglages Vercel." });
-    return;
-  }
-
-  const aujourdhui = new Date().toLocaleDateString("fr-FR", {
-    timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "long", year: "numeric"
-  });
-
-  const consigne = `Nous sommes le ${aujourdhui}. Tu prépares le briefing du matin d'un officier de sapeurs-pompiers.
-Recherche l'actualité des dernières 24 heures et les événements annoncés pour les 48 heures à venir,
-en Gironde (33) et, à part, dans le Médoc (Lesparre, Pauillac, Castelnau-de-Médoc, Lacanau, Hourtin, Soulac, etc.).
-Thèmes retenus uniquement : manifestations et rassemblements, violences urbaines, inondations et crues,
-feux (végétation, habitation importants), tempête et intempéries, accidents graves, événements à forte affluence,
-perturbations majeures de circulation, risques technologiques.
-Règles :
-- N'invente rien. Ne retiens que des faits trouvés dans des sources vérifiables (presse, préfecture, collectivités).
-- Une brève = 1 ou 2 phrases factuelles, avec la date de l'événement.
-- 5 brèves au maximum par zone ; si rien à signaler, liste vide.
-- Un fait du Médoc va dans "medoc", pas dans "gironde".
-Réponds UNIQUEMENT avec ce JSON, sans texte autour :
-{"gironde":[{"categorie":"...","texte":"...","date":"...","source":"nom du média ou de l'organisme"}],
- "medoc":[{"categorie":"...","texte":"...","date":"...","source":"..."}]}
-Catégories possibles : Manifestation, Violences urbaines, Inondation, Feu, Intempéries, Accident, Rassemblement, Circulation, Risque technologique.`;
-
   try {
-    const rep = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODELE}:generateContent`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": cle },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: consigne }] }],
-          tools: [{ google_search: {} }]
-        })
+    const [medoc, gironde] = await Promise.all([lireFlux(REQUETES.medoc), lireFlux(REQUETES.gironde)]);
+    const vus = new Set();
+    const articles = [];
+    medoc.forEach((a) => { if (!vus.has(a.url)) { vus.add(a.url); articles.push({ ...a, zone: "medoc" }); } });
+    gironde.forEach((a) => { if (!vus.has(a.url)) { vus.add(a.url); articles.push({ ...a, zone: "gironde" }); } });
+    articles.sort((a, b) => b.date - a.date);
+    const lot = articles.slice(0, 60);
+
+    const enBreve = (a, categorie, texte) => ({
+      categorie, texte, date: dateCourte(a.date), source: a.source, url: a.url
+    });
+    let resultat = { gironde: [], medoc: [] }, tri = "Gemini";
+
+    const cle = process.env.GEMINI_API_KEY;
+    try {
+      if (!cle) throw new Error("clé GEMINI_API_KEY absente");
+      if (lot.length) {
+        const retenus = await trierAvecGemini(lot, cle);
+        retenus.forEach((r) => {
+          const a = lot[r.ref];
+          if (!a) return;                                   // ignore toute référence inventée
+          const zone = a.zone;                              // la zone vient du flux, pas du modèle
+          if (resultat[zone].length < MAX_PAR_ZONE) resultat[zone].push(enBreve(a, r.categorie || "Info", r.texte || a.titre));
+        });
       }
-    );
-    const data = await rep.json();
-    if (!rep.ok) {
-      res.status(502).json({ erreur: "Gemini : " + (data.error && data.error.message ? data.error.message : rep.status) });
-      return;
+    } catch (e) {
+      // Repli sans tri : titres bruts les plus récents
+      tri = "titres bruts (" + e.message + ")";
+      resultat = {
+        medoc: lot.filter((a) => a.zone === "medoc").slice(0, MAX_PAR_ZONE).map((a) => enBreve(a, "Info", a.titre)),
+        gironde: lot.filter((a) => a.zone === "gironde").slice(0, MAX_PAR_ZONE).map((a) => enBreve(a, "Info", a.titre))
+      };
     }
 
-    const candidat = (data.candidates || [])[0] || {};
-    const texte = ((candidat.content || {}).parts || []).map((p) => p.text || "").join("");
-    const debut = texte.indexOf("{"), fin = texte.lastIndexOf("}");
-    if (debut < 0 || fin < 0) throw new Error("réponse de Gemini illisible");
-    const json = JSON.parse(texte.slice(debut, fin + 1));
-
-    // Sources réellement consultées par la recherche Google (liens fournis par Gemini)
-    const morceaux = ((candidat.groundingMetadata || {}).groundingChunks) || [];
-    const sources = morceaux
-      .filter((m) => m.web && m.web.uri)
-      .map((m) => ({ titre: m.web.title || "Source", url: m.web.uri }));
-
-    // Garde la réponse en mémoire 3 h côté Vercel : limite les appels à Gemini
+    // Garde la réponse en mémoire 3 h côté Vercel
     res.setHeader("Cache-Control", "s-maxage=10800, stale-while-revalidate=600");
-    res.status(200).json({
-      genere: new Date().toISOString(),
-      gironde: Array.isArray(json.gironde) ? json.gironde : [],
-      medoc: Array.isArray(json.medoc) ? json.medoc : [],
-      sources
-    });
+    res.status(200).json({ genere: new Date().toISOString(), tri, ...resultat, sources: [] });
   } catch (e) {
-    res.status(500).json({ erreur: "Traitement impossible : " + e.message });
+    res.status(500).json({ erreur: e.message });
   }
 };
