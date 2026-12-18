@@ -61,8 +61,8 @@ Catégories possibles : Manifestation, Violences urbaines, Inondation, Feu, Inte
       .filter((m) => m.web && m.web.uri)
       .map((m) => ({ titre: m.web.title || "Source", url: m.web.uri }));
 
-    // Garde la réponse en mémoire 1 h côté Vercel : limite les appels à Gemini
-    res.setHeader("Cache-Control", "s-maxage=3600, stale-while-revalidate=600");
+    // Garde la réponse en mémoire 3 h côté Vercel : limite les appels à Gemini
+    res.setHeader("Cache-Control", "s-maxage=10800, stale-while-revalidate=600");
     res.status(200).json({
       genere: new Date().toISOString(),
       gironde: Array.isArray(json.gironde) ? json.gironde : [],
